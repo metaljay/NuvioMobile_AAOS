@@ -6,7 +6,7 @@
 
 | Item | Value |
 | --- | --- |
-| **Last uploaded to Play** | **153 (0.5.20)**, released to Internal testing by `aaos/release.sh` on 2026-11-19 (confirmed on Play by `--check`) |
+| **Last uploaded to Play** | **154 (0.5.21)**, released to Internal testing by `aaos/release.sh` on 2026-12-06 (the script reported the release to Play) |
 | App name for bundle files | `Nuvio` |
 | Release application ID | `com.JF_Nuvio` |
 | Version file | `iosApp/Configuration/Version.xcconfig` (`CURRENT_PROJECT_VERSION` is the Android version code, `MARKETING_VERSION` the version name; Android reads this file) |
