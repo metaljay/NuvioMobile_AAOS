@@ -12,6 +12,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.nuvio.app.core.auth.AuthStorage
 import com.nuvio.app.core.ui.withAaosUiScale // AAOS C5
+import com.nuvio.app.core.ui.keepContentAboveAaosDock // AAOS C6
 import com.nuvio.app.core.network.ServerConfigurationStorage
 import com.nuvio.app.core.diagnostics.SentryInitializer
 import com.nuvio.app.core.deeplink.handleAppUrl
@@ -157,6 +158,7 @@ open class MainActivity : AppCompatActivity() {
         setContent {
             App()
         }
+        keepContentAboveAaosDock() // AAOS C6
     }
 
     override fun onNewIntent(intent: Intent) {

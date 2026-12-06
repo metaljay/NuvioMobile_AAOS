@@ -42,4 +42,13 @@ class AaosPlayerLayoutTest {
         assertEquals(24.dp, aaosToolbarIconSize(24.dp, isAutomotive = false))
         assertEquals(50.dp, aaosActionRowHeight(50.dp, isAutomotive = false))
     }
+
+    @Test
+    fun automotiveBottomBarKeepsButtonsClearOfTheEdge() {
+        // The parent pulls the button row up to 13 dp outward and insets it 2 dp; its first touch
+        // target must still start at least 16 dp (24 px on the car) from the screen edge.
+        val gap = aaosPlayerBottomBarGap(parent.horizontalPadding, isAutomotive = true)
+        assertTrue(gap + PlayerTimelineContentInset - 13.dp >= 16.dp)
+        assertEquals(parent.horizontalPadding, aaosPlayerBottomBarGap(parent.horizontalPadding, isAutomotive = false))
+    }
 }
