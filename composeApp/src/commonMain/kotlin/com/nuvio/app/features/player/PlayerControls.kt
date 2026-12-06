@@ -334,7 +334,7 @@ internal fun PlayerControlsShell(
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .windowInsetsPadding(playerTimelineBottomInsets(metrics))
-                        .padding(horizontal = metrics.horizontalPadding),
+                        .padding(horizontal = aaosPlayerBottomBarGap(metrics.horizontalPadding)), // AAOS C6
                 ) {
                     if (!hideDetails) {
                         PlayerTimelineDetails(

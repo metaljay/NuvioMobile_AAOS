@@ -3,9 +3,10 @@ package com.nuvio.app.features.player
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nuvio.app.core.ui.aaosEdgeGap
 import com.nuvio.app.getPlatform
 
-// AAOS fork-owned file (C5 AAOS readability). The player and trailer controls use the parent's size
+// AAOS fork-owned file (C5 AAOS readability; the bottom bar gap at the end is C6). The player and trailer controls use the parent's size
 // table (PlayerLayout.kt) under the 1.5x Automotive scale (core/ui/AaosScale.kt). These are the few
 // sizes that still came out too small on the car: the play and skip icons keep about their earlier
 // on-car size (84 px and 66 px), and the header icons, time text and seek bar get a comfortable minimum.
@@ -57,3 +58,15 @@ internal fun aaosActionRowHeight(
     parent: Dp,
     isAutomotive: Boolean = getPlatform().isAutomotive,
 ): Dp = if (isAutomotive) maxOf(parent, AutomotiveActionButtonSize) else parent
+
+// C6 display safe area: side padding of the player's bottom bar (title, seek bar and button row).
+// The parent pulls the button row up to 13 dp outward and insets it 2 dp (PlayerControlActions.kt), so its
+// first touch target sat 11 dp in from the padding: 10 dp (15 px) from the edge on the car. 28 dp of
+// padding puts it 17 dp in (16 dp is the rule; 1 dp spare for pixel rounding); the seek bar and the time
+// text move in with it.
+internal val AaosPlayerBottomBarMinGap = 28.dp
+
+internal fun aaosPlayerBottomBarGap(
+    parent: Dp,
+    isAutomotive: Boolean = getPlatform().isAutomotive,
+): Dp = aaosEdgeGap(parent, minimum = AaosPlayerBottomBarMinGap, isAutomotive = isAutomotive)
