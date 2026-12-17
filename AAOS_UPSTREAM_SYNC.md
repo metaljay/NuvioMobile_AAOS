@@ -10,7 +10,7 @@ The owner has no coding experience and relies on the agent to bring every custom
 | --- | --- |
 | Parent repository | https://github.com/NuvioMedia/NuvioMobile (git remote `upstream`) |
 | Parent branch synced | `cmp-rewrite` |
-| **Last merged parent commit** | `de60c5a1610c04882eac58be4355e0efdc0d1c03` (2026-11-08). Step 1 lists everything newer; step 11 updates this row. |
+| **Last merged parent commit** | `d800aa160f2fce67f4b9bfabc5b86ff1900b9387` (2026-12-16, 1.1.0-beta.9; merged 2026-12-17). Step 1 lists everything newer; step 11 updates this row. |
 
 ## Steps
 
