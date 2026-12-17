@@ -37,7 +37,13 @@ object ServerConfigurationRepository {
             "The official server publishable key is missing and cannot be loaded from this backend."
         }
 
-        val discovered = ServerDiscoveryService.discover(current.backendUrl).getOrThrow()
+        // AAOS C4: discovery re-throws its own 15 s time-out as a CancellationException, which callers rethrow
+        // (auth stays Loading, device-link sign-in sticks on Starting). Turn it into an ordinary failure.
+        val discovered = try {
+            ServerDiscoveryService.discover(current.backendUrl).getOrThrow()
+        } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+            throw IllegalStateException("Official server discovery timed out", e)
+        }
         check(ServerDiscoveryPolicy.isCanonicalOfficialBackend(discovered.backendUrl)) {
             "The official server discovery document returned an unexpected backend."
         }

@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.TimeoutCancellationException // AAOS C4
 import kotlinx.coroutines.withTimeout // AAOS C4
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
@@ -106,14 +107,18 @@ object AuthRepository {
     private suspend fun validateRemoteSession(userId: String): Boolean {
         if (userId.isBlank() || validatedRemoteUserId == userId) return true
 
-        return runCatching {
-            // AAOS C4: a time-out (neither valid nor invalid) keeps the cached sign-in; the parent's else-branch below does that.
-            withTimeout(15_000L) {
+        return try {
+            withTimeout(15_000L) { // AAOS C4
                 SupabaseProvider.client.auth.retrieveUserForCurrentSession(false)
             }
             validatedRemoteUserId = userId
             true
-        }.getOrElse { e ->
+        } catch (e: TimeoutCancellationException) { // AAOS C4: a time-out keeps the cached sign-in
+            log.w(e) { "Stored Supabase session validation timed out; keeping cached auth state" }
+            true
+        } catch (e: CancellationException) { // AAOS C4: never swallow real cancellation
+            throw e
+        } catch (e: Throwable) {
             val invalid = if (e.isJwtExpiredError()) refreshRejected() else e.isInvalidSessionError()
             if (invalid) {
                 log.w(e) { "Stored Supabase session no longer belongs to an active account; clearing local auth" }
