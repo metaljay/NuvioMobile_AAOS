@@ -18,6 +18,7 @@ C3      composeApp/src/commonMain/kotlin/com/nuvio/app/features/auth/DeviceLinkA
 C4      composeApp/build.gradle.kts
 C4      composeApp/src/androidPlaystore/kotlin/com/nuvio/app/core/build/AppFeaturePolicy.android.kt
 C4      composeApp/src/commonMain/kotlin/com/nuvio/app/core/auth/AuthRepository.kt
+C4      composeApp/src/commonMain/kotlin/com/nuvio/app/core/auth/AuthSessionErrors.kt
 C4      composeApp/src/commonMain/kotlin/com/nuvio/app/core/network/ServerConfiguration.kt
 C4      composeApp/src/commonMain/kotlin/com/nuvio/app/core/network/ServerDiscovery.kt
 C4      composeApp/src/commonTest/kotlin/com/nuvio/app/core/network/ServerDiscoveryPolicyTest.kt

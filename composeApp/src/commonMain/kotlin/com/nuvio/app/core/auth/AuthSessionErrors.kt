@@ -35,8 +35,10 @@ internal inline fun <reified T : Throwable> Throwable.findCause(): T? {
 internal fun Throwable.isJwtExpiredError(): Boolean = "jwt expired" in authMessages()
 
 internal fun Throwable.isInvalidSessionError(): Boolean {
-    if (findCause<RestException>()?.statusCode == 401) return true
     val messages = authMessages()
+    // AAOS C4: a missing API key on a custom or built-in default server is not a lost session; never sign out for it.
+    if ("no api key found in request" in messages) return false
+    if (findCause<RestException>()?.statusCode == 401) return true
     return invalidSessionMarkers.any(messages::contains) || isDeletedAccountError()
 }
 
