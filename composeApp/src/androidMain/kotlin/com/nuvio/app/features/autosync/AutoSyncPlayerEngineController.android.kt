@@ -68,6 +68,9 @@ internal class AutoSyncPlayerEngineController(
     private val coordinator: AutoSyncPlayerCoordinator,
 ) : PlayerEngineController by base, AutoSyncPlayerController {
 
+    override fun setAutoSyncContent(contentType: String?, videoId: String?) =
+        coordinator.setContent(contentType, videoId)
+
     override fun setAutoSyncSubtitleCandidates(candidates: List<AutoSyncSubtitleCandidate>) =
         coordinator.setCandidates(candidates)
 
@@ -89,6 +92,13 @@ internal class AutoSyncPlayerEngineController(
         coordinator.start(
             url = url,
             candidateScope = AutoSyncCandidateScope.SELECTED_ONLY,
+            fallbackAttach = base::setSubtitleUri,
+        )
+
+    override fun setSubtitleUriWithRestoredAutoSync(url: String) =
+        coordinator.start(
+            url = url,
+            candidateScope = AutoSyncCandidateScope.SELECTED_THEN_SEARCH,
             fallbackAttach = base::setSubtitleUri,
         )
 
