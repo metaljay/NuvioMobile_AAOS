@@ -1,5 +1,7 @@
 package com.nuvio.app.features.player.skip
 
+import com.nuvio.app.features.player.aaosStillWatchingMinHeight // AAOS C5
+import androidx.compose.foundation.layout.heightIn // AAOS C5
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -270,6 +272,7 @@ fun NextEpisodeCard(
                         .clip(CircleShape)
                         .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
                         .clickable(onClick = onDismiss)
+                        .heightIn(min = aaosStillWatchingMinHeight()) // AAOS C5
                         .padding(horizontal = 8.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

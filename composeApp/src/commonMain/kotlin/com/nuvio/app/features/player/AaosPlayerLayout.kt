@@ -1,5 +1,11 @@
 package com.nuvio.app.features.player
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -70,3 +76,34 @@ internal fun aaosPlayerBottomBarGap(
     parent: Dp,
     isAutomotive: Boolean = getPlatform().isAutomotive,
 ): Dp = aaosEdgeGap(parent, minimum = AaosPlayerBottomBarMinGap, isAutomotive = isAutomotive)
+
+// C5, Audio panel on the car: the parent leaves 64 dp under the panel, which puts the new Night Mode
+// row and the track list on top of the seek bar (seek bar top 1435 px of 1606 on the emulator). On
+// Automotive the panel ends 122 dp (183 px) above the screen's bottom edge, so at least 12 px above
+// the seek bar, and sits on its own solid surface with 16 dp of inner space (like the Sources panel).
+internal val AaosAudioPanelBottomPadding = 122.dp
+internal val AaosAudioPanelInset = 16.dp
+
+internal fun aaosAudioPanelBottomPadding(
+    parent: Dp,
+    isAutomotive: Boolean = getPlatform().isAutomotive,
+): Dp = if (isAutomotive) maxOf(parent, AaosAudioPanelBottomPadding) else parent
+
+// Inner space of the solid surface; 0 elsewhere (no surface is drawn).
+internal fun aaosAudioPanelInset(isAutomotive: Boolean = getPlatform().isAutomotive): Dp =
+    if (isAutomotive) AaosAudioPanelInset else 0.dp
+
+internal fun Modifier.aaosAudioPanelSurface(
+    color: Color,
+    isAutomotive: Boolean = getPlatform().isAutomotive,
+): Modifier = if (isAutomotive) {
+    clip(RoundedCornerShape(16.dp)).background(color).padding(AaosAudioPanelInset)
+} else {
+    this
+}
+
+// C5, "Still watching" Exit button (parent: about 26 dp tall): at least 56 dp to touch on the car.
+internal val AaosStillWatchingMinHeight = 56.dp
+
+internal fun aaosStillWatchingMinHeight(isAutomotive: Boolean = getPlatform().isAutomotive): Dp =
+    if (isAutomotive) AaosStillWatchingMinHeight else 0.dp

@@ -86,12 +86,13 @@ fun AudioTrackModal(
         visible = visible,
         onDismiss = onDismiss,
         modifier = modifier,
-        contentPadding = PaddingValues(start = 44.dp, end = 44.dp, top = 28.dp, bottom = 64.dp),
+        contentPadding = PaddingValues(start = 44.dp, end = 44.dp, top = 28.dp, bottom = aaosAudioPanelBottomPadding(64.dp)), // AAOS C5
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val railWidth = minOf(maxWidth, 444.dp)
             val railMaxHeight = (maxHeight - 64.dp).coerceAtLeast(120.dp).coerceAtMost(620.dp)
-            val panelMaxHeight = maxHeight
+            val panelMaxHeight = maxHeight - aaosAudioPanelInset() * 2 // AAOS C5
+            val panelSurface = MaterialTheme.nuvio.colors.surfaceElevated // AAOS C5
             val hasAdjustments = showAudioDelay || showAudioAmplification || showCenterMix || showNightMode
             val adjustments: @Composable () -> Unit = {
                 if (showAudioDelay) {
@@ -161,15 +162,16 @@ fun AudioTrackModal(
             if (!hasAdjustments) {
                 tracksColumn(
                     Modifier
-                        .width(railWidth)
-                        .fillMaxHeight()
-                        .align(Alignment.BottomStart),
+                        .align(Alignment.BottomStart)
+                        .aaosAudioPanelSurface(panelSurface) // AAOS C5
+                        .width(railWidth - aaosAudioPanelInset() * 2)
+                        .fillMaxHeight(),
                 )
             } else if (maxWidth >= AUDIO_PANEL_SIDE_BY_SIDE_MIN_WIDTH) {
                 // Wide enough: tracks on the left and adjustments on the right, so neither squeezes the other.
                 val columnWidth = minOf((maxWidth - 32.dp) / 2, 444.dp)
                 Row(
-                    modifier = Modifier.align(Alignment.BottomStart),
+                    modifier = Modifier.align(Alignment.BottomStart).aaosAudioPanelSurface(panelSurface), // AAOS C5
                     horizontalArrangement = Arrangement.spacedBy(32.dp),
                     verticalAlignment = Alignment.Bottom,
                 ) {
@@ -191,9 +193,10 @@ fun AudioTrackModal(
                 // One rail that scrolls as a whole, so the tracks keep their size next to the adjustments.
                 Column(
                     modifier = Modifier
-                        .width(railWidth)
-                        .heightIn(max = panelMaxHeight)
                         .align(Alignment.BottomStart)
+                        .aaosAudioPanelSurface(panelSurface) // AAOS C5
+                        .width(railWidth - aaosAudioPanelInset() * 2)
+                        .heightIn(max = panelMaxHeight)
                         .verticalScroll(rememberScrollState()),
                 ) {
                     AudioTracksHeader()

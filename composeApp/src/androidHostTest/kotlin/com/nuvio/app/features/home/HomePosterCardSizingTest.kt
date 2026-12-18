@@ -1,5 +1,6 @@
 package com.nuvio.app.features.home
 
+import com.nuvio.app.features.home.components.libraryPosterCardWidthDp
 import com.nuvio.app.core.ui.AaosUiScale
 import com.nuvio.app.core.ui.aaosUiScale
 import com.nuvio.app.features.home.components.AutomotiveHomePosterCardWidthDp
@@ -38,5 +39,12 @@ class HomePosterCardSizingTest {
     @Test
     fun nonAutomotivePostersKeepConfiguredWidth() {
         assertEquals(126, homePosterCardWidthDp(preferenceWidthDp = 126, isAutomotive = false))
+    }
+
+    @Test
+    fun libraryListPostersMatchHomeOnAutomotiveAndStayTheParentsElsewhere() {
+        assertEquals(AutomotiveHomePosterCardWidthDp, libraryPosterCardWidthDp(126, isAutomotive = true))
+        assertEquals(200, libraryPosterCardWidthDp(200, isAutomotive = true))
+        assertEquals(null, libraryPosterCardWidthDp(126, isAutomotive = false))
     }
 }

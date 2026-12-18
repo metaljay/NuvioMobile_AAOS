@@ -1,5 +1,7 @@
 package com.nuvio.app.features.calendar
 
+import com.nuvio.app.core.ui.aaosButtonIcon // AAOS C5
+import com.nuvio.app.core.ui.aaosButtonTouch // AAOS C5
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -194,8 +196,9 @@ internal fun CalendarEmptyState(modifier: Modifier = Modifier) {
 @Composable
 internal fun ViewModeButton(mode: CalendarViewMode, onChange: (CalendarViewMode) -> Unit) {
     val target = if (mode == CalendarViewMode.MONTH) CalendarViewMode.AGENDA else CalendarViewMode.MONTH
-    IconButton(onClick = { onChange(target) }) {
+    IconButton(onClick = { onChange(target) }, modifier = Modifier.aaosButtonTouch()) { // AAOS C5
         Icon(
+            modifier = Modifier.aaosButtonIcon(), // AAOS C5
             imageVector = if (target == CalendarViewMode.AGENDA) Icons.Rounded.ViewAgenda else Icons.Rounded.CalendarMonth,
             contentDescription = stringResource(
                 if (target == CalendarViewMode.AGENDA) Res.string.calendar_view_agenda else Res.string.calendar_view_month,

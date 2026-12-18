@@ -1,5 +1,9 @@
 package com.nuvio.app.features.settings
 
+import com.nuvio.app.core.ui.aaosActionGap // AAOS C5
+import com.nuvio.app.core.ui.aaosEdgeGap // AAOS C5
+import com.nuvio.app.core.ui.aaosButtonIcon // AAOS C5
+import com.nuvio.app.core.ui.aaosButtonTouch // AAOS C5
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -288,8 +292,9 @@ internal fun LazyListScope.usenetSortingContent(isTablet: Boolean) {
                     SettingsGroupDivider(isTablet = isTablet)
                     Row(
                         modifier = Modifier.fillMaxWidth().clickable { choice = SortingChoice.PriorityKey(index) }
-                            .padding(start = if (isTablet) 20.dp else 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                            .padding(start = if (isTablet) 20.dp else 16.dp, end = aaosEdgeGap(4.dp), top = 6.dp, bottom = 6.dp), // AAOS C6
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(aaosActionGap()), // AAOS C5
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text("${index + 1}. ${keyLabel(sort.key)}", style = MaterialTheme.typography.bodyLarge,
@@ -616,7 +621,7 @@ private fun ConditionEditor(
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(aaosActionGap())) { // AAOS C5
             Text(
                 stringResource(Res.string.usenet_ranking_condition, (position + 1).toString()) + " · " + fieldLabel(condition.field),
                 modifier = Modifier.weight(1f).clickable(onClick = onField).padding(vertical = 8.dp),
@@ -740,8 +745,8 @@ private fun <T> ParsedField(
 
 @Composable
 private fun ActionIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, enabled: Boolean = true, onClick: () -> Unit) {
-    IconButton(onClick = onClick, enabled = enabled) {
-        Icon(icon, contentDescription = description)
+    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.aaosButtonTouch()) { // AAOS C5
+        Icon(icon, contentDescription = description, modifier = Modifier.aaosButtonIcon()) // AAOS C5
     }
 }
 

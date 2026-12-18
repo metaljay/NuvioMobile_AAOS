@@ -22,6 +22,14 @@ internal fun homePosterCardWidthDp(
         preferenceWidthDp
     }
 
+// Library list-view rows (AAOS C5): the same held poster width as Home on Automotive; null elsewhere, so
+// the parent's own sizing is used unchanged.
+internal fun libraryPosterCardWidthDp(
+    preferenceWidthDp: Int,
+    isAutomotive: Boolean = getPlatform().isAutomotive,
+): Int? =
+    if (isAutomotive) homePosterCardWidthDp(preferenceWidthDp, isAutomotive = true) else null
+
 // Home row cards also keep their on-car label size: the parent's 14 sp title under the 1.5x scale
 // would be 21 px and cut off long titles under a 230 px poster; 0.875 brings it back to about 18 px.
 internal const val AutomotiveHomeCardFontScale = 0.875f

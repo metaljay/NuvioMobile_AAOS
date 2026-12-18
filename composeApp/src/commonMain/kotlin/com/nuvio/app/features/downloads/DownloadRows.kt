@@ -1,5 +1,7 @@
 package com.nuvio.app.features.downloads
 
+import com.nuvio.app.core.ui.aaosButtonIcon // AAOS C5
+import com.nuvio.app.core.ui.aaosButtonTouch // AAOS C5
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -246,9 +248,10 @@ private fun TransferButton(
     onClick: () -> Unit,
 ) {
     val tokens = MaterialTheme.nuvio
-    IconButton(onClick = onClick) {
+    IconButton(onClick = onClick, modifier = Modifier.aaosButtonTouch()) { // AAOS C5
         if (item.status == DownloadStatus.Failed) {
             Icon(
+                modifier = Modifier.aaosButtonIcon(), // AAOS C5
                 imageVector = Icons.Rounded.Refresh,
                 contentDescription = stringResource(Res.string.action_retry),
                 tint = tokens.colors.danger,
@@ -312,8 +315,9 @@ private fun TransferButton(
 
 @Composable
 private fun MoreActionsButton(onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
+    IconButton(onClick = onClick, modifier = Modifier.aaosButtonTouch()) { // AAOS C5
         Icon(
+            modifier = Modifier.aaosButtonIcon(), // AAOS C5
             imageVector = Icons.Rounded.MoreVert,
             contentDescription = stringResource(Res.string.details_actions_menu_label),
             tint = MaterialTheme.nuvio.colors.textSecondary,

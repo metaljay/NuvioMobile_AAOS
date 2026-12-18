@@ -1,5 +1,7 @@
 package com.nuvio.app.features.library
 
+import com.nuvio.app.core.ui.aaosButtonIcon // AAOS C5
+import com.nuvio.app.core.ui.aaosButtonTouch // AAOS C5
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -41,7 +43,7 @@ internal fun LibraryDownloadsButton(onClick: () -> Unit) {
     }.collectAsStateWithLifecycle()
     val hasUnseenCompleted by DownloadsRepository.hasUnseenCompleted.collectAsStateWithLifecycle()
 
-    IconButton(onClick = onClick) {
+    IconButton(onClick = onClick, modifier = Modifier.aaosButtonTouch()) { // AAOS C5
         when {
             downloads.items.any { it.status == DownloadStatus.Downloading } -> FlowingDownloadIcon()
             hasUnseenCompleted -> DownloadIcon(
@@ -93,7 +95,7 @@ private fun DownloadIcon(
     Icon(
         imageVector = Icons.Rounded.Download,
         contentDescription = stringResource(Res.string.compose_settings_root_downloads_title),
-        modifier = modifier,
+        modifier = Modifier.aaosButtonIcon().then(modifier), // AAOS C5
         tint = tint,
     )
 }

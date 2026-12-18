@@ -1,5 +1,6 @@
 package com.nuvio.app.core.ui
 
+import androidx.compose.foundation.layout.heightIn // AAOS C5
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -46,3 +47,10 @@ internal fun Modifier.aaosButtonTouch(isAutomotive: Boolean = getPlatform().isAu
 // For the Icon inside those buttons: 32 dp on Automotive, the parent's default elsewhere.
 internal fun Modifier.aaosButtonIcon(isAutomotive: Boolean = getPlatform().isAutomotive): Modifier =
     if (isAutomotive) size(AaosButtonIconSize) else this
+
+internal val AaosChipMinHeight = 48.dp
+
+// Chips and dropdown chips that the parent sizes by their text alone: at least 48 dp tall on Automotive
+// (72 px, the height of the chips that were already right), the parent's own height elsewhere.
+internal fun Modifier.aaosChipMinHeight(isAutomotive: Boolean = getPlatform().isAutomotive): Modifier =
+    if (isAutomotive) heightIn(min = AaosChipMinHeight) else this

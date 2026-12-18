@@ -1,5 +1,8 @@
 package com.nuvio.app.features.library
 
+import androidx.compose.ui.Modifier // AAOS C5
+import com.nuvio.app.core.ui.aaosButtonIcon // AAOS C5
+import com.nuvio.app.core.ui.aaosButtonTouch // AAOS C5
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Icon
@@ -34,10 +37,11 @@ internal fun LibraryListManagementButton() {
     if (context == null) return
     val provider = context.source.providerId?.let(TrackingProviderRegistry::libraryProvider) ?: return
     val manager = provider.listManager ?: return
-    IconButton(onClick = controller::create) {
+    IconButton(onClick = controller::create, modifier = Modifier.aaosButtonTouch()) { // AAOS C5
         Icon(
             imageVector = Icons.Rounded.Add,
             contentDescription = stringResource(Res.string.library_create_list),
+            modifier = Modifier.aaosButtonIcon(), // AAOS C5
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

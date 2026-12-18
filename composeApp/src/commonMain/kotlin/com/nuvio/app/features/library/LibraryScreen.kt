@@ -1,5 +1,14 @@
 package com.nuvio.app.features.library
 
+import com.nuvio.app.getPlatform // AAOS C5
+import com.nuvio.app.core.ui.NuvioTokens // AAOS C5
+import com.nuvio.app.core.ui.NuvioInputField // AAOS C5
+import com.nuvio.app.core.ui.rememberPosterCardStyleUiState // AAOS C5
+import com.nuvio.app.features.home.components.libraryPosterCardWidthDp // AAOS C5
+import androidx.compose.foundation.layout.wrapContentHeight // AAOS C5
+import com.nuvio.app.core.ui.aaosChipMinHeight // AAOS C5
+import com.nuvio.app.core.ui.aaosButtonTouch // AAOS C5
+import com.nuvio.app.core.ui.aaosButtonIcon // AAOS C5
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -362,6 +371,7 @@ fun LibraryScreen(
                                         onClick = {
                                             LibraryDisplaySettingsRepository.setLayoutMode(targetLayout)
                                         },
+                                        modifier = Modifier.aaosButtonTouch(), // AAOS C5
                                     ) {
                                         Crossfade(
                                             targetState = targetLayout,
@@ -380,13 +390,15 @@ fun LibraryScreen(
                                                     stringResource(Res.string.library_layout_show_horizontal)
                                                 },
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.aaosButtonIcon(), // AAOS C5
                                             )
                                         }
                                     }
                                 }
                                 if (onCalendarClick != null) {
-                                    IconButton(onClick = onCalendarClick) {
+                                    IconButton(onClick = onCalendarClick, modifier = Modifier.aaosButtonTouch()) { // AAOS C5
                                         Icon(
+                                            modifier = Modifier.aaosButtonIcon(), // AAOS C5
                                             imageVector = Icons.Rounded.CalendarMonth,
                                             contentDescription = stringResource(Res.string.calendar_title),
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -724,6 +736,30 @@ private fun CloudLibrarySearchField(
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (getPlatform().isAutomotive) { // AAOS C5: the same field as the main Search tab
+        NuvioInputField(
+            value = query,
+            onValueChange = onQueryChange,
+            placeholder = stringResource(Res.string.cloud_library_search_label),
+            shape = RoundedCornerShape(NuvioTokens.Radius.xl),
+            modifier = modifier,
+            trailingContent = if (query.isNotEmpty()) {
+                {
+                    IconButton(onClick = { onQueryChange("") }, modifier = Modifier.aaosButtonTouch()) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(Res.string.compose_search_clear),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.aaosButtonIcon(),
+                        )
+                    }
+                }
+            } else {
+                null
+            },
+        )
+        return
+    }
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
@@ -903,6 +939,8 @@ private fun LibraryChip(
         Text(
             text = label,
             modifier = Modifier
+                .aaosChipMinHeight() // AAOS C5
+                .wrapContentHeight(Alignment.CenterVertically) // AAOS C5
                 .padding(horizontal = 14.dp, vertical = 8.dp)
                 .shimmer(loading),
             style = MaterialTheme.typography.labelMedium,
@@ -1270,6 +1308,7 @@ private fun LazyListScope.librarySections(
         items = displaySections,
         key = { section -> "library-horizontal:${section.type}" },
     ) { section ->
+        val libraryPosterWidthDp = libraryPosterCardWidthDp(rememberPosterCardStyleUiState().widthDp) // AAOS C5
         NuvioShelfSection(
             title = localizedLibrarySectionTitle(section.type, section.displayTitle),
             entries = section.previewEntries,
@@ -1296,6 +1335,7 @@ private fun LazyListScope.librarySections(
             ) {
                 HomePosterCard(
                     item = posterItem,
+                    posterWidthDp = libraryPosterWidthDp, // AAOS C5
                     isWatched = WatchingState.isPosterWatched(
                         watchedKeys = watchedKeys,
                         item = posterItem,

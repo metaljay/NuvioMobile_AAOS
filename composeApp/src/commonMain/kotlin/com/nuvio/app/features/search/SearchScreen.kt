@@ -1,5 +1,8 @@
 package com.nuvio.app.features.search
 
+import com.nuvio.app.getPlatform // AAOS C5
+import com.nuvio.app.core.ui.aaosButtonIcon // AAOS C5
+import com.nuvio.app.core.ui.aaosButtonTouch // AAOS C5
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -508,7 +511,7 @@ internal fun SearchRecentRow(
                 color = MaterialTheme.colorScheme.background,
                 shape = RoundedCornerShape(16.dp),
             )
-            .padding(start = 2.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            .padding(start = if (getPlatform().isAutomotive) 0.dp else 2.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), // AAOS C5: text on the bar's edge
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -520,8 +523,9 @@ internal fun SearchRecentRow(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        IconButton(onClick = onRemovePress) {
+        IconButton(onClick = onRemovePress, modifier = Modifier.aaosButtonTouch()) { // AAOS C5
             Icon(
+                modifier = Modifier.aaosButtonIcon(), // AAOS C5
                 imageVector = Icons.Rounded.Close,
                 contentDescription = stringResource(Res.string.compose_search_remove_recent_search),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,

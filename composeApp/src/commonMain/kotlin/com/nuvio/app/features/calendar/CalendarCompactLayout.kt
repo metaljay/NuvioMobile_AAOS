@@ -1,5 +1,7 @@
 package com.nuvio.app.features.calendar
 
+import com.nuvio.app.core.ui.aaosButtonIcon // AAOS C5
+import com.nuvio.app.core.ui.aaosButtonTouch // AAOS C5
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -124,8 +126,9 @@ private fun CompactToolbar(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (!nativeBar) {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = onBack, modifier = Modifier.aaosButtonTouch()) { // AAOS C5
                 Icon(
+                    modifier = Modifier.aaosButtonIcon(), // AAOS C5
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = stringResource(Res.string.action_back),
                     tint = colors.textPrimary,
