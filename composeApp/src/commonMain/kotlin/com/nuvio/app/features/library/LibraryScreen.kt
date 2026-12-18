@@ -740,26 +740,26 @@ private fun CloudLibrarySearchField(
         NuvioInputField(
             value = query,
             onValueChange = onQueryChange,
-            placeholder = stringResource(Res.string.cloud_library_search_label),
-            shape = RoundedCornerShape(NuvioTokens.Radius.xl),
-            modifier = modifier,
-            trailingContent = if (query.isNotEmpty()) {
-                {
-                    IconButton(onClick = { onQueryChange("") }, modifier = Modifier.aaosButtonTouch()) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = stringResource(Res.string.compose_search_clear),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.aaosButtonIcon(),
-                        )
-                    }
-                }
-            } else {
-                null
-            },
-        )
-        return
-    }
+            placeholder = stringResource(Res.string.cloud_library_search_label), // AAOS C5
+            shape = RoundedCornerShape(NuvioTokens.Radius.xl), // AAOS C5
+            modifier = modifier, // AAOS C5
+            trailingContent = if (query.isNotEmpty()) { // AAOS C5
+                { // AAOS C5
+                    IconButton(onClick = { onQueryChange("") }, modifier = Modifier.aaosButtonTouch()) { // AAOS C5
+                        Icon( // AAOS C5
+                            imageVector = Icons.Rounded.Close, // AAOS C5
+                            contentDescription = stringResource(Res.string.compose_search_clear), // AAOS C5
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant, // AAOS C5
+                            modifier = Modifier.aaosButtonIcon(), // AAOS C5
+                        ) // AAOS C5
+                    } // AAOS C5
+                } // AAOS C5
+            } else { // AAOS C5
+                null // AAOS C5
+            }, // AAOS C5
+        ) // AAOS C5
+        return // AAOS C5
+    } // AAOS C5
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
@@ -940,7 +940,7 @@ private fun LibraryChip(
             text = label,
             modifier = Modifier
                 .aaosChipMinHeight() // AAOS C5
-                .wrapContentHeight(Alignment.CenterVertically) // AAOS C5
+                .then(if (getPlatform().isAutomotive) Modifier.wrapContentHeight(Alignment.CenterVertically) else Modifier) // AAOS C5
                 .padding(horizontal = 14.dp, vertical = 8.dp)
                 .shimmer(loading),
             style = MaterialTheme.typography.labelMedium,

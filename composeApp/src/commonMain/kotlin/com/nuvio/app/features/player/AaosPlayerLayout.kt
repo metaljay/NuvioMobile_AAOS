@@ -1,6 +1,7 @@
 package com.nuvio.app.features.player
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
@@ -107,3 +108,6 @@ internal val AaosStillWatchingMinHeight = 56.dp
 
 internal fun aaosStillWatchingMinHeight(isAutomotive: Boolean = getPlatform().isAutomotive): Dp =
     if (isAutomotive) AaosStillWatchingMinHeight else 0.dp
+
+internal fun Modifier.aaosStillWatchingTouch(isAutomotive: Boolean = getPlatform().isAutomotive): Modifier =
+    if (isAutomotive) heightIn(min = AaosStillWatchingMinHeight) else this

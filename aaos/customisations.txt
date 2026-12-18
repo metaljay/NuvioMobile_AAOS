@@ -50,7 +50,7 @@ C5      composeApp/src/commonMain/kotlin/com/nuvio/app/features/search/SearchScr
 C5      composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/AudioTrackModal.kt
 C5      composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/SubtitleStylePanel.kt
 C5      composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/skip/NextEpisodeCard.kt
-C5,C6   composeApp/src/commonMain/kotlin/com/nuvio/app/features/library/LibraryScreen.kt
+C5      composeApp/src/commonMain/kotlin/com/nuvio/app/features/library/LibraryScreen.kt
 C5,C6   composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/UsenetSortingPage.kt
 C5      composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerControlActions.kt
 C5,C6   composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerControls.kt

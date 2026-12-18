@@ -1,5 +1,6 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.getPlatform // AAOS C5
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -165,11 +166,11 @@ fun AudioTrackModal(
                         .align(Alignment.BottomStart)
                         .aaosAudioPanelSurface(panelSurface) // AAOS C5
                         .width(railWidth - aaosAudioPanelInset() * 2)
-                        .fillMaxHeight(),
+                        .then(if (getPlatform().isAutomotive) Modifier.heightIn(max = panelMaxHeight) else Modifier.fillMaxHeight()), // AAOS C5: no full-height slab
                 )
             } else if (maxWidth >= AUDIO_PANEL_SIDE_BY_SIDE_MIN_WIDTH) {
                 // Wide enough: tracks on the left and adjustments on the right, so neither squeezes the other.
-                val columnWidth = minOf((maxWidth - 32.dp) / 2, 444.dp)
+                val columnWidth = minOf((maxWidth - 32.dp - aaosAudioPanelInset() * 2) / 2, 444.dp) // AAOS C5: room for the surface inset
                 Row(
                     modifier = Modifier.align(Alignment.BottomStart).aaosAudioPanelSurface(panelSurface), // AAOS C5
                     horizontalArrangement = Arrangement.spacedBy(32.dp),
