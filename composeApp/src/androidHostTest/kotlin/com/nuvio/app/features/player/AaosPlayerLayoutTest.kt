@@ -76,4 +76,10 @@ class AaosPlayerLayoutTest {
         assertEquals(56.dp, aaosStillWatchingMinHeight(isAutomotive = true))
         assertEquals(0.dp, aaosStillWatchingMinHeight(isAutomotive = false))
     }
+
+    @Test
+    fun stillWatchingModifierIsTheParentsOffAutomotive() {
+        kotlin.test.assertSame(androidx.compose.ui.Modifier, androidx.compose.ui.Modifier.aaosStillWatchingTouch(isAutomotive = false))
+        kotlin.test.assertNotSame(androidx.compose.ui.Modifier, androidx.compose.ui.Modifier.aaosStillWatchingTouch(isAutomotive = true))
+    }
 }
