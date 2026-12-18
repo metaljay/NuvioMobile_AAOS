@@ -6,7 +6,7 @@
 
 | Item | Value |
 | --- | --- |
-| **Last uploaded to Play** | **155 (0.5.22)**, released to Internal testing by `aaos/release.sh` on 2026-12-17 (the script reported the release to Play); parent update to 1.1.0-beta.9 |
+| **Last uploaded to Play** | **156 (0.5.23)**, released to Internal testing by `aaos/release.sh` on 2026-12-18 (the script reported the release to Play); car sizing for the screens the December parent update added (C5/C6) |
 | App name for bundle files | `Nuvio` |
 | Release application ID | `com.JF_Nuvio` |
 | Version file | `iosApp/Configuration/Version.xcconfig` (`CURRENT_PROJECT_VERSION` is the Android version code, `MARKETING_VERSION` the version name; Android reads this file) |
