@@ -1,5 +1,7 @@
 package com.nuvio.app.features.calendar
 
+import com.nuvio.app.core.ui.aaosButtonIcon // AAOS C5
+import com.nuvio.app.core.ui.aaosButtonTouch // AAOS C5
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -159,17 +161,19 @@ internal fun MonthNavigation(
                 onClick = { onDaySelected(state.today) },
             )
         }
-        IconButton(onClick = { onMonthChange(month.plus(-1)) }, enabled = canGoBack) {
+        IconButton(onClick = { onMonthChange(month.plus(-1)) }, enabled = canGoBack, modifier = Modifier.aaosButtonTouch()) { // AAOS C5
             Icon(
                 imageVector = Icons.Rounded.ChevronLeft,
                 contentDescription = stringResource(Res.string.calendar_previous_month),
+                modifier = Modifier.aaosButtonIcon(), // AAOS C5
                 tint = navigationTint(canGoBack),
             )
         }
-        IconButton(onClick = { onMonthChange(month.plus(1)) }, enabled = canGoForward) {
+        IconButton(onClick = { onMonthChange(month.plus(1)) }, enabled = canGoForward, modifier = Modifier.aaosButtonTouch()) { // AAOS C5
             Icon(
                 imageVector = Icons.Rounded.ChevronRight,
                 contentDescription = stringResource(Res.string.calendar_next_month),
+                modifier = Modifier.aaosButtonIcon(), // AAOS C5
                 tint = navigationTint(canGoForward),
             )
         }

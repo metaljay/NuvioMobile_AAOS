@@ -1,5 +1,7 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.core.ui.aaosButtonIconSize // AAOS C5
+import com.nuvio.app.core.ui.aaosButtonTouchSize // AAOS C5
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -231,7 +233,7 @@ private fun SubtitleStepperButton(
 
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(aaosButtonTouchSize(40.dp)) // AAOS C5
             .clip(RoundedCornerShape(12.dp))
             .background(Color.White.copy(alpha = 0.08f))
             .clickable(
@@ -247,7 +249,7 @@ private fun SubtitleStepperButton(
             imageVector = icon,
             contentDescription = null,
             tint = Color.White,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(aaosButtonIconSize(20.dp)), // AAOS C5
         )
     }
 }

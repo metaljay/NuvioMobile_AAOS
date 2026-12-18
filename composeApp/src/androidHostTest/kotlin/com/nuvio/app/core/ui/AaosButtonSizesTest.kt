@@ -1,5 +1,6 @@
 package com.nuvio.app.core.ui
 
+import kotlin.test.assertNotSame
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
@@ -39,5 +40,18 @@ class AaosButtonSizesTest {
         assertEquals(28.dp, aaosNavIconSize(28.dp, isAutomotive = false))
         assertSame(Modifier, Modifier.aaosButtonTouch(isAutomotive = false))
         assertSame(Modifier, Modifier.aaosButtonIcon(isAutomotive = false))
+    }
+
+    @Test
+    fun chipsAreAtLeast48TallOnAutomotiveOnly() {
+        assertEquals(48.dp, AaosChipMinHeight)
+        assertSame(Modifier, Modifier.aaosChipMinHeight(isAutomotive = false))
+        assertNotSame(Modifier, Modifier.aaosChipMinHeight(isAutomotive = true))
+    }
+
+    @Test
+    fun actionGapIs8OnAutomotiveAndNothingElsewhere() {
+        assertEquals(8.dp, aaosActionGap(isAutomotive = true))
+        assertEquals(0.dp, aaosActionGap(isAutomotive = false))
     }
 }

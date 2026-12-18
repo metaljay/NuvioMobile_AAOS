@@ -26,3 +26,8 @@ internal fun aaosEdgeGap(
 ): Dp = if (isAutomotive) maxOf(parentGap, minimum) else parentGap
 
 internal val AaosMinEdgeGap = 16.dp
+
+// Gap between neighbouring icon buttons that the parent packs together (car sizing, AAOS C5): 8 dp
+// on Automotive (12 px on the car), nothing elsewhere.
+internal fun aaosActionGap(isAutomotive: Boolean = getPlatform().isAutomotive): Dp =
+    if (isAutomotive) 8.dp else 0.dp

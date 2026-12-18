@@ -56,6 +56,7 @@ fun NuvioDropdownChip(
 
     Row(
         modifier = modifier
+            .aaosChipMinHeight() // AAOS C5
             .clip(tokens.shapes.compactCard)
             .background(tokens.colors.surface)
             .then(

@@ -1,5 +1,7 @@
 package com.nuvio.app.features.downloads
 
+import com.nuvio.app.core.ui.aaosButtonIcon // AAOS C5
+import com.nuvio.app.core.ui.aaosButtonTouch // AAOS C5
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -131,8 +133,10 @@ fun DownloadsScreen(
                                 NuvioToastController.show(openDownloadsDirectoryFailedText)
                             }
                         },
+                        modifier = Modifier.aaosButtonTouch(), // AAOS C5
                     ) {
                         Icon(
+                            modifier = Modifier.aaosButtonIcon(), // AAOS C5
                             imageVector = Icons.Rounded.Folder,
                             contentDescription = stringResource(Res.string.downloads_open_directory),
                         )
