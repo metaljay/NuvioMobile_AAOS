@@ -74,7 +74,7 @@ The owner cannot read code, so this report is how they decide. Write it in plain
 ./gradlew :composeApp:compileAndroidMain
 ./gradlew :androidApp:assembleDebug -Pnuvio.android.distribution=playstore
 ./gradlew :androidApp:assembleDebug -Pnuvio.android.distribution=full
-./gradlew :composeApp:testAndroidHostTest --tests '*HomePosterCardSizing*' --tests '*AaosPlayerLayout*' --tests '*AaosButtonSizes*' --tests '*ServerDiscoveryPolicy*' --tests '*PlayerNowPlaying*' --tests '*PlaybackLifecyclePolicy*' --tests '*NuvioCarMediaBrowseServiceSelection*' --tests '*NuvioCarMediaRelink*'
+./gradlew :composeApp:testAndroidHostTest --tests '*HomePosterCardSizing*' --tests '*AaosPlayerLayout*' --tests '*AaosButtonSizes*' --tests '*ServerDiscoveryPolicy*' --tests '*PlayerNowPlaying*' --tests '*PlaybackLifecyclePolicy*' --tests '*NuvioCarMediaBrowseServiceSelection*' --tests '*NuvioCarMediaRelink*' --tests '*NuvioCarMediaStatus*'
 git diff --check
 aaos/report.sh
 ```
@@ -90,7 +90,7 @@ Paths are under `composeApp/src/commonMain/kotlin/com/nuvio/app/` unless they sa
 | `androidApp/build.gradle.kts` | C1, C10, C13 | application ID, signing properties, ABI-split workaround; the `// AAOS C13` block that reads the signing details from the Keychain (`nuvio-release`) before `local.properties` | Keep ours for those; take the parent's for the rest; re-check the signing block, then run `aaos/release.sh --bogus` and a signed bundle build |
 | `iosApp/Configuration/Version.xcconfig` | C1 | Play version code and name | Keep ours |
 | `androidApp/src/main/AndroidManifest.xml` | C2, C9 | AAOS features, activity settings, car media service and provider | Keep every AAOS entry |
-| `Platform.kt`, `composeApp/src/androidMain/.../Platform.android.kt` | C2, C9 | Automotive detection and early platform start; the marked `selectBrowseService` line (C9) | Keep |
+| `Platform.kt`, `composeApp/src/androidMain/.../Platform.android.kt` | C2, C9 | Automotive detection and early platform start; the marked `selectBrowseService` line and `carMediaCardStatus` lines (C9) | Keep |
 | `composeApp/src/androidMain/.../features/player/PlayerPlatformEffects.android.kt` | C2 | no forced landscape player on Automotive (one line in `shouldForceLandscapePlayer`) | Keep the line; the parent keeps changing that lock |
 | `features/auth/AuthScreen.kt`, `DeviceLinkAuthSection.kt`, `core/auth/DeviceLinkAuthRepository.kt` | C3, C4 | automatic device-link sign-in on Automotive; server menu | Keep; re-run the sign-in check |
 | `composeApp/src/androidPlaystore/.../AppFeaturePolicy.android.kt` | C4 | custom server connections enabled | Keep enabled |
@@ -103,7 +103,7 @@ Paths are under `composeApp/src/commonMain/kotlin/com/nuvio/app/` unless they sa
 | `features/settings/SettingsComponents.kt`, `features/details/MetaDetailsScreen.kt`, `features/player/PlayerControls.kt` | C6 | marked `aaosEdgeGap()` lines (sidebar rows, back arrows) and the `aaosPlayerBottomBarGap()` line (player bottom bar) | Keep the lines; if the parent changes the player action row's outward offset, re-check `AaosPlayerBottomBarMinGap` and re-run `AaosPlayerLayoutTest` |
 | `features/settings/PlaybackSettingsPage.kt`, `features/streams/StreamAutoPlay*` | C7 | playback defaults | Keep our defaults for unset values |
 | `androidMain/.../features/player/PlayerEngine.android.kt` | C8 | pause when leaving the foreground | Keep; re-run `PlaybackLifecyclePolicyTest` |
-| `androidMain/.../features/player/PlayerNowPlayingController.android.kt`, `NuvioCarMediaSession.android.kt`, `NuvioCarMediaBrowserService.android.kt`, `NuvioCarMediaEntryActivity.android.kt`, `NuvioCarMediaArtworkProvider.android.kt` | C9 | shared session, card restore, `content://` artwork, the gated opted-in twin services, the force-stop relink and the entry activity | Keep the controller on `NuvioCarMediaSession` (no private `MediaSession`), publishing the `content://` artwork, and the marked `relinkIfNeeded` line before the first playing state |
+| `androidMain/.../features/player/PlayerNowPlayingController.android.kt`, `NuvioCarMediaSession.android.kt`, `NuvioCarMediaBrowserService.android.kt`, `NuvioCarMediaEntryActivity.android.kt`, `NuvioCarMediaArtworkProvider.android.kt` | C9 | shared session, card restore, the "car linked" rule (home app and car media app only), the status text, `content://` artwork, the gated opted-in twin services, the force-stop relink and the entry activity | Keep the controller on `NuvioCarMediaSession` (no private `MediaSession`), publishing the `content://` artwork, and the marked `relinkIfNeeded` line before the first playing state |
 | `gradle/libs.versions.toml`, `gradle/wrapper/gradle-wrapper.properties`, `settings.gradle.kts`, `.gitignore` | C12 | newer build tools; release files ignored | Take the parent's if it is the same or newer; otherwise keep ours |
 | `README.md`, `AGENTS.md` | C11 | owner README; fork-owned AGENTS | Keep ours |
 | `CLAUDE.md`, `GEMINI.md`, `.claude/skills`, `.github/skills/aaos-*`, `AAOS_*.md` | C11 | fork-owned agent entry points, recipes and docs | Keep ours |

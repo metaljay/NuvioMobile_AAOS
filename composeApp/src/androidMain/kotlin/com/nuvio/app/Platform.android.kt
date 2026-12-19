@@ -5,9 +5,12 @@ import android.content.pm.PackageManager
 import android.os.Build
 
 class AndroidPlatform(context: Context? = null) : Platform {
+    private val appContext: Context? = context?.applicationContext // AAOS C9
     override val name: String = "Android ${Build.VERSION.SDK_INT}"
     override val isAutomotive: Boolean =
         context?.packageManager?.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE) ?: true
+    override val carMediaCardStatus: String?
+        get() = appContext?.let { com.nuvio.app.features.player.NuvioCarMediaSession.statusText(it) } // AAOS C9
 }
 
 private var platformInstance: AndroidPlatform? = null
