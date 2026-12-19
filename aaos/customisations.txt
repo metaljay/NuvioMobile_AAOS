@@ -67,10 +67,11 @@ C7      composeApp/src/commonTest/kotlin/com/nuvio/app/features/streams/StreamAu
 
 C2      composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerPlatformEffects.android.kt
 C8      composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerEngine.android.kt
-C8      composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/PlaybackLifecyclePolicyTest.kt
+C8      composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerPictureInPictureManager.android.kt
+C8,C9   composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/PlaybackLifecyclePolicyTest.kt
 
 C9      composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/NuvioCar*.kt
-C9      composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerNowPlayingController.android.kt
+C8,C9   composeApp/src/androidMain/kotlin/com/nuvio/app/features/player/PlayerNowPlayingController.android.kt
 C9      composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/NuvioCarMediaBrowseServiceSelectionTest.kt
 C9      composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/NuvioCarMediaRelinkTest.kt
 C9      composeApp/src/androidHostTest/kotlin/com/nuvio/app/features/player/NuvioCarMediaStatusTest.kt

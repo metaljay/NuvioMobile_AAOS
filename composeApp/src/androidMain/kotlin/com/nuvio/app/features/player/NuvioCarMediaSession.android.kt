@@ -10,13 +10,29 @@ import android.media.MediaMetadata
 import android.media.browse.MediaBrowser
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ProcessLifecycleOwner
 import java.io.File
 import java.io.FileOutputStream
+
+// AAOS C8/C9: what the car's play button does. Video must never start sound while Nuvio is off screen on the
+// car (leaving the app pauses it, see PlayerEngine), so then the button shows the "Open Nuvio" prompt instead.
+// Phones and the on-screen car are unchanged. Pure so it can be unit-tested.
+internal enum class CarPlayDecision { PLAY, OPEN_APP_PROMPT }
+
+internal fun decideCarPlay(isAutomotive: Boolean, appOnScreen: Boolean): CarPlayDecision =
+    if (isAutomotive && !appOnScreen) CarPlayDecision.OPEN_APP_PROMPT else CarPlayDecision.PLAY
+
+// AAOS C9: the line shown under the title on the car. Never blank: the episode or subtitle, else the app name.
+internal fun cardSubtitle(subtitle: String?, appName: String): String =
+    subtitle?.trim()?.takeIf(String::isNotEmpty) ?: appName
 
 // AAOS fork: one process-wide MediaSession shared by the in-app player and
 // NuvioCarMediaBrowserService. AAOS only treats apps with a MediaBrowserService as media
@@ -35,6 +51,11 @@ internal object NuvioCarMediaSession {
     private const val KEY_RELINK_OUTCOME = "relink_outcome" // AAOS C9: "ran|ms" or "skipped|reason"
     private const val KEY_RESTORED_AT_MS = "restored_at_ms" // AAOS C9
     private const val MAX_ROOT_CLIENTS = 6 // AAOS C9
+    private const val KEY_COMMANDS = "car_commands" // AAOS C9 probe: "command|package|wallClockMs" lines, newest last
+    private const val KEY_LEFT_SCREEN = "left_screen" // AAOS C9 probe: "wallClockMs|title|state"
+    private const val KEY_OFFSCREEN_PLAY = "offscreen_play" // AAOS C9 probe: "wallClockMs|package|result"
+    private const val MAX_COMMANDS = 6 // AAOS C9
+    internal const val ACTIVE_QUEUE_ITEM_ID = 1L // AAOS C9: the one-item queue some car strips read instead of the metadata
     private const val ARTWORK_FILE_NAME = "car_media_card_artwork.png"
     private const val POSITION_SAVE_INTERVAL_MS = 5_000L
 
@@ -65,6 +86,7 @@ internal object NuvioCarMediaSession {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var session: MediaSession? = null
     private var playerOwner: Any? = null
+    private var playerRepublish: (() -> Unit)? = null // AAOS C9: puts the player's own state back after the open-app prompt
     private var lastSavedPositionMs = Long.MIN_VALUE
 
     /** Must be called on the main thread. */
@@ -89,7 +111,60 @@ internal object NuvioCarMediaSession {
             }
             setCallback(idleCallback(appContext), mainHandler)
             session = this
+            observeLeavingScreen(appContext) // AAOS C9 probe
         }
+    }
+
+    // AAOS C9 probe: remember when the whole app left the screen and what the session was doing then.
+    private var screenObserverAdded = false
+
+    private fun observeLeavingScreen(appContext: Context) {
+        if (screenObserverAdded) return
+        screenObserverAdded = true
+        runCatching {
+            ProcessLifecycleOwner.get().lifecycle.addObserver(
+                LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_STOP) recordLeftScreen(appContext)
+                },
+            )
+        }.onFailure { error -> Log.w(TAG, "Could not watch the app leaving the screen", error) }
+    }
+
+    /** True while any Nuvio activity is on screen (process lifecycle at least STARTED). Main thread. */
+    fun isAppOnScreen(): Boolean =
+        runCatching { ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) }
+            .getOrDefault(true)
+
+    /** The decision for a play press from the car or a notification (callers on the main thread). */
+    fun decidePlay(context: Context): CarPlayDecision =
+        decideCarPlay(
+            isAutomotive = context.packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE),
+            appOnScreen = isAppOnScreen(),
+        )
+
+    /** Package that sent the transport command being handled now (API 29+), or "unknown". */
+    private fun callerPackage(): String =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            runCatching { session?.currentControllerInfo?.packageName }.getOrNull() ?: "unknown"
+        } else {
+            "unknown"
+        }
+
+    /** AAOS C9 probe: remember a transport command and who sent it (last 6, in the card's preferences). */
+    fun recordCommand(context: Context, command: String) {
+        val appContext = context.applicationContext
+        val lines = prefs(appContext).getString(KEY_COMMANDS, null).orEmpty().lines().filter(String::isNotBlank)
+        val next = (lines + "$command|${callerPackage()}|${clockMs()}").takeLast(MAX_COMMANDS)
+        prefs(appContext).edit().putString(KEY_COMMANDS, next.joinToString("\n")).apply()
+    }
+
+    private fun recordLeftScreen(appContext: Context) {
+        val controller = session?.controller
+        val title = controller?.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)?.takeIf(String::isNotBlank)
+        val state = stateName(controller?.playbackState?.state)
+        prefs(appContext).edit()
+            .putString(KEY_LEFT_SCREEN, "${clockMs()}|${title ?: "nothing"}|$state")
+            .apply()
     }
 
     /**
@@ -240,6 +315,48 @@ internal object NuvioCarMediaSession {
             appendLine(switchLine)
             appendLine("Saved item restored: ${if (restored > 0L) at(restored) else "not yet"}")
             append("Session: ${if (session == null) "not created" else stateName(state)}, title: ${if (hasTitle) "yes" else "no"}")
+            append(probeText(appContext, ::at)) // AAOS C9 probes
+        }
+    }
+
+    /** AAOS C9: the four read-only probe groups appended to the status block. */
+    private fun probeText(appContext: Context, at: (Long) -> String): String = buildString {
+        val controller = session?.controller
+        val metadata = controller?.metadata
+        val title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)?.takeIf(String::isNotBlank)
+        fun has(key: String) = metadata?.getString(key).isNullOrBlank().not()
+        val pictures = buildList {
+            if (artworkContentUri(appContext) != null && has(MediaMetadata.METADATA_KEY_ART_URI)) add("file")
+            if (metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART) != null ||
+                metadata?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON) != null
+            ) {
+                add("bitmap")
+            }
+        }.ifEmpty { listOf("none") }
+        appendLine()
+        appendLine("Sending now:")
+        appendLine("  title: ${title?.take(40)?.let { "\"$it\"" } ?: "none"}")
+        appendLine("  subtitle: ${if (has(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)) "yes" else "no"}, album: ${if (has(MediaMetadata.METADATA_KEY_ALBUM)) "yes" else "no"}")
+        appendLine("  picture: ${pictures.joinToString(" + ")}")
+        appendLine("  state: ${if (session == null) "not created" else stateName(controller?.playbackState?.state)}, queue: ${if (controller?.queue.isNullOrEmpty()) "no" else "yes"}")
+        val commands = prefs(appContext).getString(KEY_COMMANDS, null).orEmpty().lines().filter(String::isNotBlank)
+        appendLine("Last commands (${commands.size} of $MAX_COMMANDS):")
+        if (commands.isEmpty()) appendLine("  none yet")
+        commands.asReversed().forEach { line ->
+            val parts = line.split('|')
+            appendLine("  ${parts.getOrNull(0)} from ${parts.getOrNull(1)}, ${at(parts.getOrNull(2)?.toLongOrNull() ?: 0L)}")
+        }
+        val left = prefs(appContext).getString(KEY_LEFT_SCREEN, null)?.split('|')
+        if (left == null || left.size < 3) {
+            appendLine("App last left the screen: not yet")
+        } else {
+            appendLine("App last left the screen: ${at(left[0].toLongOrNull() ?: 0L)}, ${left[1]}, ${left[2]}")
+        }
+        val play = prefs(appContext).getString(KEY_OFFSCREEN_PLAY, null)?.split('|')
+        if (play == null || play.size < 3) {
+            append("Last play from the car while off screen: none yet")
+        } else {
+            append("Last play from the car while off screen: ${at(play[0].toLongOrNull() ?: 0L)}, ${play[1]}, ${play[2]}")
         }
     }
 
@@ -325,8 +442,9 @@ internal object NuvioCarMediaSession {
     }
 
     /** The in-app player takes over the session's transport controls. Main thread only. */
-    fun attachPlayer(context: Context, owner: Any, callback: MediaSession.Callback) {
+    fun attachPlayer(context: Context, owner: Any, callback: MediaSession.Callback, republish: () -> Unit = {}) {
         playerOwner = owner
+        playerRepublish = republish
         get(context).setCallback(callback, mainHandler)
     }
 
@@ -334,6 +452,7 @@ internal object NuvioCarMediaSession {
     fun detachPlayer(context: Context, owner: Any) {
         if (playerOwner !== owner) return
         playerOwner = null
+        playerRepublish = null
         get(context).setCallback(idleCallback(context.applicationContext), mainHandler)
     }
 
@@ -346,14 +465,16 @@ internal object NuvioCarMediaSession {
         val mediaSession = get(context)
         if (mediaSession.controller.metadata != null) return
         val saved = loadSaved(context) ?: return
+        // AAOS C9: artist, album and display subtitle are always filled (episode or subtitle, else the app name).
+        val line = cardSubtitle(saved.subtitle, appName(context))
         val builder = MediaMetadata.Builder()
             .putString(MediaMetadata.METADATA_KEY_MEDIA_ID, LAST_PLAYED_MEDIA_ID)
             .putString(MediaMetadata.METADATA_KEY_TITLE, saved.title)
             .putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, saved.title)
-        saved.subtitle?.let { subtitle ->
-            builder.putString(MediaMetadata.METADATA_KEY_ARTIST, subtitle)
-            builder.putString(MediaMetadata.METADATA_KEY_ALBUM, subtitle)
-            builder.putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, subtitle)
+            .putString(MediaMetadata.METADATA_KEY_ARTIST, line)
+            .putString(MediaMetadata.METADATA_KEY_ALBUM, line)
+            .putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, line)
+        saved.subtitle?.takeIf(String::isNotBlank)?.let { subtitle ->
             builder.putString(MediaMetadata.METADATA_KEY_DISPLAY_DESCRIPTION, subtitle)
         }
         artworkContentUri(context)?.toString()?.let { uri ->
@@ -365,9 +486,36 @@ internal object NuvioCarMediaSession {
         runCatching { mediaSession.setMetadata(builder.build()) }
             .onFailure { error -> Log.w(TAG, "Failed to restore metadata", error) }
 
+        publishQueue(context, saved.title, line) // AAOS C9
         publishIdlePausedState(mediaSession, saved.positionMs)
         mediaSession.isActive = true
         prefs(context).edit().putLong(KEY_RESTORED_AT_MS, clockMs()).apply() // AAOS C9
+    }
+
+    /** The app's label (falls back to "Nuvio"). */
+    fun appName(context: Context): String =
+        runCatching { context.applicationInfo.loadLabel(context.packageManager).toString() }
+            .getOrNull()?.takeIf(String::isNotBlank) ?: "Nuvio"
+
+    private var lastQueueKey: String? = null
+
+    /**
+     * AAOS C9: some car media strips read the queue instead of the metadata, so publish a one-item queue
+     * (title, subtitle, picture) and let the playback state point at it. Only writes when something changed.
+     */
+    fun publishQueue(context: Context, title: String, subtitle: String) {
+        val iconUri = artworkContentUri(context)
+        val key = "$title|$subtitle|$iconUri"
+        if (key == lastQueueKey) return
+        val description = MediaDescription.Builder()
+            .setMediaId(LAST_PLAYED_MEDIA_ID)
+            .setTitle(title)
+            .setSubtitle(subtitle)
+            .setIconUri(iconUri)
+            .build()
+        runCatching { get(context).setQueue(listOf(MediaSession.QueueItem(description, ACTIVE_QUEUE_ITEM_ID))) }
+            .onSuccess { lastQueueKey = key }
+            .onFailure { error -> Log.w(TAG, "Failed to publish the queue", error) }
     }
 
     /** Root folder so the car's media screen shows a "Continue watching" tab instead of an empty list. */
@@ -461,9 +609,15 @@ internal object NuvioCarMediaSession {
     internal fun artworkFileForProvider(context: Context): File = artworkFile(context)
 
     private fun idleCallback(appContext: Context) = object : MediaSession.Callback() {
-        override fun onPlay() = showOpenAppPrompt(appContext)
+        override fun onPlay() {
+            recordCommand(appContext, "play")
+            showOpenAppPrompt(appContext)
+        }
 
-        override fun onPlayFromMediaId(mediaId: String?, extras: Bundle?) = showOpenAppPrompt(appContext)
+        override fun onPlayFromMediaId(mediaId: String?, extras: Bundle?) {
+            recordCommand(appContext, "playFromMediaId")
+            showOpenAppPrompt(appContext)
+        }
     }
 
     /**
@@ -471,8 +625,11 @@ internal object NuvioCarMediaSession {
      * activity. Following the AAOS media error guidance, show a message with an "Open Nuvio" button
      * whose PendingIntent the car UI launches, then fall back to the paused card.
      */
-    private fun showOpenAppPrompt(appContext: Context) {
+    fun showOpenAppPrompt(appContext: Context) {
         val mediaSession = get(appContext)
+        prefs(appContext).edit() // AAOS C9 probe: who pressed play while the app was off screen, and what happened
+            .putString(KEY_OFFSCREEN_PLAY, "${clockMs()}|${callerPackage()}|prompt shown, nothing played")
+            .apply()
         val launchIntent = buildLaunchIntent(appContext) ?: return
         val pendingIntent = android.app.PendingIntent.getActivity(
             appContext,
@@ -485,6 +642,7 @@ internal object NuvioCarMediaSession {
         mediaSession.setPlaybackState(
             PlaybackState.Builder()
                 .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PLAY_FROM_MEDIA_ID)
+                .setActiveQueueItemId(ACTIVE_QUEUE_ITEM_ID)
                 .setState(PlaybackState.STATE_ERROR, positionMs, 0f, SystemClock.elapsedRealtime())
                 .setErrorMessage("Open $appName to continue watching")
                 .setExtras(
@@ -498,8 +656,9 @@ internal object NuvioCarMediaSession {
         mainHandler.removeCallbacksAndMessages(PROMPT_TOKEN)
         mainHandler.postAtTime(
             {
-                if (playerOwner == null && mediaSession.controller.playbackState?.state == PlaybackState.STATE_ERROR) {
-                    publishIdlePausedState(mediaSession, positionMs)
+                if (mediaSession.controller.playbackState?.state == PlaybackState.STATE_ERROR) {
+                    // AAOS C9: with a player attached (Nuvio left the screen, so it is paused) its own state comes back.
+                    playerRepublish?.takeIf { playerOwner != null }?.invoke() ?: publishIdlePausedState(mediaSession, positionMs)
                 }
             },
             PROMPT_TOKEN,
@@ -515,6 +674,7 @@ internal object NuvioCarMediaSession {
                         PlaybackState.ACTION_PLAY_PAUSE or
                         PlaybackState.ACTION_PLAY_FROM_MEDIA_ID,
                 )
+                .setActiveQueueItemId(ACTIVE_QUEUE_ITEM_ID)
                 .setState(PlaybackState.STATE_PAUSED, positionMs.coerceAtLeast(0L), 0f, SystemClock.elapsedRealtime())
                 .build(),
         )

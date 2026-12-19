@@ -62,17 +62,44 @@ internal class AndroidPlayerNowPlayingController(
     // AAOS fork: the session is shared with NuvioCarMediaBrowserService (see NuvioCarMediaSession).
     private val mediaSession = NuvioCarMediaSession.get(appContext)
     private val sessionCallback = object : MediaSession.Callback() {
-        override fun onPlay() = controls.play()
+        override fun onPlay() {
+            NuvioCarMediaSession.recordCommand(appContext, "play") // AAOS C9 probe
+            requestPlay()
+        }
 
-        override fun onPause() = controls.pause()
+        override fun onPause() {
+            NuvioCarMediaSession.recordCommand(appContext, "pause") // AAOS C9 probe
+            controls.pause()
+        }
 
-        override fun onStop() = controls.pause()
+        override fun onStop() {
+            NuvioCarMediaSession.recordCommand(appContext, "stop") // AAOS C9 probe
+            controls.pause()
+        }
 
-        override fun onSeekTo(pos: Long) = controls.seekTo(pos.coerceAtLeast(0L))
+        override fun onSeekTo(pos: Long) {
+            NuvioCarMediaSession.recordCommand(appContext, "seekTo") // AAOS C9 probe
+            controls.seekTo(pos.coerceAtLeast(0L))
+        }
 
-        override fun onFastForward() = controls.seekBy(SEEK_INTERVAL_MS)
+        override fun onFastForward() {
+            NuvioCarMediaSession.recordCommand(appContext, "fastForward") // AAOS C9 probe
+            controls.seekBy(SEEK_INTERVAL_MS)
+        }
 
-        override fun onRewind() = controls.seekBy(-SEEK_INTERVAL_MS)
+        override fun onRewind() {
+            NuvioCarMediaSession.recordCommand(appContext, "rewind") // AAOS C9 probe
+            controls.seekBy(-SEEK_INTERVAL_MS)
+        }
+    }
+
+    // AAOS C8/C9: on the car, play while Nuvio is off screen shows the "Open Nuvio" prompt instead of
+    // starting video sound behind another app. Everywhere else, and on screen, it plays as before.
+    private fun requestPlay() {
+        when (NuvioCarMediaSession.decidePlay(appContext)) {
+            CarPlayDecision.PLAY -> controls.play()
+            CarPlayDecision.OPEN_APP_PROMPT -> NuvioCarMediaSession.showOpenAppPrompt(appContext)
+        }
     }
 
     private var metadata: AndroidNowPlayingMetadata? = null
@@ -94,7 +121,7 @@ internal class AndroidPlayerNowPlayingController(
             createNotificationChannel(appContext)
         }
         AndroidNowPlayingActionDispatcher.register(this)
-        runOnMain { NuvioCarMediaSession.attachPlayer(appContext, this, sessionCallback) }
+        runOnMain { NuvioCarMediaSession.attachPlayer(appContext, this, sessionCallback) { publishPlaybackState(force = true) } }
     }
 
     fun updateMetadata(info: PlayerNowPlayingInfo) {
@@ -182,7 +209,7 @@ internal class AndroidPlayerNowPlayingController(
     internal fun handleAction(action: String?) {
         if (released) return
         when (action) {
-            ACTION_PLAY -> controls.play()
+            ACTION_PLAY -> requestPlay()
             ACTION_PAUSE -> controls.pause()
             ACTION_REWIND -> controls.seekBy(-SEEK_INTERVAL_MS)
             ACTION_FAST_FORWARD -> controls.seekBy(SEEK_INTERVAL_MS)
@@ -200,14 +227,17 @@ internal class AndroidPlayerNowPlayingController(
 
     private fun publishMetadata() {
         val currentMetadata = metadata ?: return
+        // AAOS C9: artist, album and display subtitle are always filled (episode or subtitle, else the app name).
+        val line = cardSubtitle(currentMetadata.subtitle, NuvioCarMediaSession.appName(appContext))
         val builder = MediaMetadata.Builder()
+            .putString(MediaMetadata.METADATA_KEY_MEDIA_ID, NuvioCarMediaSession.LAST_PLAYED_MEDIA_ID)
             .putString(MediaMetadata.METADATA_KEY_TITLE, currentMetadata.title)
             .putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, currentMetadata.title)
+            .putString(MediaMetadata.METADATA_KEY_ARTIST, line)
+            .putString(MediaMetadata.METADATA_KEY_ALBUM, line)
+            .putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, line)
 
         currentMetadata.subtitle?.let { subtitle ->
-            builder.putString(MediaMetadata.METADATA_KEY_ARTIST, subtitle)
-            builder.putString(MediaMetadata.METADATA_KEY_ALBUM, subtitle)
-            builder.putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, subtitle)
             builder.putString(MediaMetadata.METADATA_KEY_DISPLAY_DESCRIPTION, subtitle)
         }
         currentMetadata.artworkUrl?.let { url ->
@@ -237,6 +267,7 @@ internal class AndroidPlayerNowPlayingController(
         if (withArtwork == null || runCatching { mediaSession.setMetadata(withArtwork) }.isFailure) {
             runCatching { mediaSession.setMetadata(base) }
         }
+        NuvioCarMediaSession.publishQueue(appContext, currentMetadata.title, line) // AAOS C9
     }
 
     private fun publishPlaybackState(force: Boolean) {
@@ -274,6 +305,7 @@ internal class AndroidPlayerNowPlayingController(
         mediaSession.setPlaybackState(
             PlaybackState.Builder()
                 .setActions(actions)
+                .setActiveQueueItemId(NuvioCarMediaSession.ACTIVE_QUEUE_ITEM_ID) // AAOS C9
                 .setState(
                     state,
                     current.positionMs.coerceAtLeast(0L),

@@ -122,4 +122,53 @@ class NuvioCarMediaStatusTest {
         assertTrue("skipped: no car media feature" in text, text)
         assertTrue("Media service on: plain" in text, text)
     }
+
+    // Robolectric's fake controller reports no metadata or state, so the live values (title, subtitle,
+    // picture, state, queue) are checked on the emulator; here only that the group is there.
+    @Test
+    fun probesHaveASendingNowGroup() {
+        car()
+
+        val text = assertNotNull(NuvioCarMediaSession.statusText(app))
+
+        assertTrue("Sending now:" in text && "picture:" in text && "queue:" in text, text)
+    }
+
+    @Test
+    fun probesListTheLastSixCommandsNewestFirst() {
+        car()
+        NuvioCarMediaSession.clockMs = { 1_000_000L }
+        (1..8).forEach { NuvioCarMediaSession.recordCommand(app, "cmd$it") }
+
+        val text = assertNotNull(NuvioCarMediaSession.statusText(app))
+
+        assertTrue("Last commands (6 of 6)" in text, text)
+        assertTrue("cmd8 from unknown" in text && "cmd3 from" in text, text)
+        assertTrue("cmd2 from" !in text, text)
+        assertTrue(text.indexOf("cmd8") < text.indexOf("cmd3"), text)
+    }
+
+    @Test
+    fun probesRememberAPlayPressWhileOffScreen() {
+        car()
+        NuvioCarMediaSession.saveItem(app, "Film", null, null)
+        NuvioCarMediaSession.restoreIfIdle(app)
+
+        NuvioCarMediaSession.showOpenAppPrompt(app)
+
+        val text = assertNotNull(NuvioCarMediaSession.statusText(app))
+        assertTrue("Last play from the car while off screen:" in text, text)
+        assertTrue("prompt shown, nothing played" in text, text)
+    }
+
+    @Test
+    fun probesStartEmpty() {
+        car()
+
+        val text = assertNotNull(NuvioCarMediaSession.statusText(app))
+
+        assertTrue("Last commands (0 of 6)" in text && "none yet" in text, text)
+        assertTrue("App last left the screen: not yet" in text, text)
+        assertTrue("Last play from the car while off screen: none yet" in text, text)
+    }
 }

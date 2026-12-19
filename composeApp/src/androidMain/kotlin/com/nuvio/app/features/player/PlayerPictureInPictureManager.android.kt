@@ -22,6 +22,12 @@ import com.nuvio.app.R
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
 
+// AAOS C8: pure rule, unit-tested in PlaybackLifecyclePolicyTest.
+internal fun isPictureInPictureAllowedOnDevice(
+    hasPictureInPictureFeature: Boolean,
+    isAutomotive: Boolean,
+): Boolean = hasPictureInPictureFeature && !isAutomotive
+
 internal const val PIP_ACTION_TOGGLE_PLAY_PAUSE = "com.nuvio.app.action.PIP_TOGGLE_PLAY_PAUSE"
 
 internal object PlayerPictureInPictureManager {
@@ -174,7 +180,14 @@ internal object PlayerPictureInPictureManager {
     private fun Activity.canUsePictureInPicture(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
         if (isFinishing || isDestroyed) return false
-        if (!packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) return false
+        // AAOS C8: never picture-in-picture on the car, so leaving the app always pauses the video.
+        if (!isPictureInPictureAllowedOnDevice(
+                hasPictureInPictureFeature = packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE),
+                isAutomotive = packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE),
+            )
+        ) {
+            return false
+        }
         if (this is ComponentActivity && !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return false
         return true
     }
