@@ -6,7 +6,7 @@
 
 | Item | Value |
 | --- | --- |
-| **Last uploaded to Play** | **156 (0.5.23)**, released to Internal testing by `aaos/release.sh` on 2026-12-18 (the script reported the release to Play); car sizing for the screens the December parent update added (C5/C6) |
+| **Last uploaded to Play** | **157 (0.5.24)**, released to Internal testing by `aaos/release.sh` on 2026-12-19 (the script reported the release to Play); car media card: Bluetooth no longer counts as the car, and a read-only "Car media card" status block in Settings › About (C9) |
 | App name for bundle files | `Nuvio` |
 | Release application ID | `com.JF_Nuvio` |
 | Version file | `iosApp/Configuration/Version.xcconfig` (`CURRENT_PROJECT_VERSION` is the Android version code, `MARKETING_VERSION` the version name; Android reads this file) |
