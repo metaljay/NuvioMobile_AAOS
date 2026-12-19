@@ -138,7 +138,7 @@ internal object NuvioCarMediaSession {
     }
 
     // AAOS C9: the car side of the media service is the home-screen app and the car media app only.
-    // A phone on Bluetooth (com.android.bluetooth) also binds the service and must not count.
+    // The Bluetooth service (com.android.bluetooth) also binds the service and must not count.
     internal const val CAR_MEDIA_PACKAGE = "com.android.car.media"
 
     /** Wall clock, replaceable in host tests. */
