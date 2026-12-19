@@ -31,6 +31,10 @@ internal object NuvioCarMediaSession {
     private const val KEY_ARTWORK_URL = "artwork_url"
     private const val KEY_POSITION_MS = "position_ms"
     private const val KEY_DURATION_MS = "duration_ms"
+    private const val KEY_ROOT_CLIENTS = "root_clients" // AAOS C9: "package|wallClockMs" lines, newest last
+    private const val KEY_RELINK_OUTCOME = "relink_outcome" // AAOS C9: "ran|ms" or "skipped|reason"
+    private const val KEY_RESTORED_AT_MS = "restored_at_ms" // AAOS C9
+    private const val MAX_ROOT_CLIENTS = 6 // AAOS C9
     private const val ARTWORK_FILE_NAME = "car_media_card_artwork.png"
     private const val POSITION_SAVE_INTERVAL_MS = 5_000L
 
@@ -133,6 +137,121 @@ internal object NuvioCarMediaSession {
         carLinked = true
     }
 
+    // AAOS C9: the car side of the media service is the home-screen app and the car media app only.
+    // A phone on Bluetooth (com.android.bluetooth) also binds the service and must not count.
+    internal const val CAR_MEDIA_PACKAGE = "com.android.car.media"
+
+    /** Wall clock, replaceable in host tests. */
+    internal var clockMs: () -> Long = { System.currentTimeMillis() }
+
+    @Volatile
+    private var carLinkedBy: String? = null
+
+    @Volatile
+    private var relinkOutcome: String? = null
+
+    /** The package of the default home-screen app, or null when it cannot be resolved. */
+    internal fun homePackage(context: Context): String? {
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val resolved = runCatching {
+            context.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+        }.getOrNull()
+        return resolved?.takeIf { it != "android" }
+    }
+
+    /** True for the home-screen app (the default one, or any client that itself offers a HOME screen) and the car media app. */
+    internal fun isCarClient(context: Context, clientPackage: String): Boolean {
+        if (clientPackage == context.packageName) return false
+        if (clientPackage == CAR_MEDIA_PACKAGE) return true
+        if (clientPackage == homePackage(context)) return true
+        val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(clientPackage)
+        return runCatching { context.packageManager.queryIntentActivities(homeIntent, 0).isNotEmpty() }
+            .getOrDefault(false)
+    }
+
+    /**
+     * Called by NuvioCarMediaBrowserService.onGetRoot (binder thread). Remembers the client (last 6, kept in the
+     * card's preferences) and counts it as the car only when it is the home-screen app or the car media app.
+     */
+    @Synchronized
+    internal fun onRootClient(context: Context, clientPackage: String) {
+        val appContext = context.applicationContext
+        val entries = readRootClients(appContext) + (clientPackage to clockMs())
+        prefs(appContext).edit()
+            .putString(KEY_ROOT_CLIENTS, entries.takeLast(MAX_ROOT_CLIENTS).joinToString("\n") { "${it.first}|${it.second}" })
+            .apply()
+        if (isCarClient(appContext, clientPackage)) {
+            carLinkedBy = clientPackage
+            markCarLinked()
+        }
+    }
+
+    private fun readRootClients(context: Context): List<Pair<String, Long>> =
+        prefs(context).getString(KEY_ROOT_CLIENTS, null).orEmpty().lines().mapNotNull { line ->
+            val at = line.lastIndexOf('|')
+            val time = if (at > 0) line.substring(at + 1).toLongOrNull() else null
+            if (time == null) null else line.substring(0, at) to time
+        }
+
+    private fun recordRelinkOutcome(context: Context, outcome: String) {
+        relinkOutcome = outcome
+        prefs(context).edit().putString(KEY_RELINK_OUTCOME, outcome).apply()
+    }
+
+    /**
+     * Plain-English status for the "Car media card" block in Settings, About. Null unless this is a car
+     * (feature android.hardware.type.automotive), so phones never show it. Read-only; sends nothing.
+     */
+    fun statusText(context: Context): String? {
+        val appContext = context.applicationContext
+        val pm = appContext.packageManager
+        if (!pm.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)) return null
+        val time = java.text.SimpleDateFormat("d MMM HH:mm:ss", java.util.Locale.US)
+        fun at(ms: Long) = time.format(java.util.Date(ms))
+        val prefs = prefs(appContext)
+        val clients = readRootClients(appContext)
+        val service = when (activeBrowseServiceClass(appContext)) {
+            NuvioCarMediaLaunchableServiceB::class.java -> "twin B"
+            NuvioCarMediaLaunchableService::class.java -> "twin A"
+            else -> "plain"
+        }
+        val outcome = relinkOutcome
+        val lastOutcome = prefs.getString(KEY_RELINK_OUTCOME, null)
+        fun describe(raw: String): String {
+            val kind = raw.substringBefore('|')
+            val rest = raw.substringAfter('|', "")
+            return if (kind == "ran") "ran at ${at(rest.toLongOrNull() ?: 0L)}" else "skipped: $rest"
+        }
+        val switchLine = when {
+            outcome != null -> "Twin switch this session: ${describe(outcome)}"
+            lastOutcome != null -> "Twin switch: not yet this session (last: ${describe(lastOutcome)})"
+            else -> "Twin switch: not yet this session"
+        }
+        val restored = prefs.getLong(KEY_RESTORED_AT_MS, 0L)
+        val state = session?.controller?.playbackState?.state
+        val hasTitle = session?.controller?.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).isNullOrBlank().not()
+        return buildString {
+            appendLine("Car media feature: ${if (pm.hasSystemFeature(FEATURE_CAR_TEMPLATES_HOST_MEDIA)) "yes" else "no"}")
+            appendLine("Media service on: $service")
+            appendLine("Home app: ${homePackage(appContext) ?: "unknown"}")
+            appendLine("Last apps that connected (${clients.size} of $MAX_ROOT_CLIENTS):")
+            if (clients.isEmpty()) appendLine("  none yet")
+            clients.asReversed().forEach { (pkg, ms) -> appendLine("  $pkg, ${at(ms)}") }
+            appendLine(switchLine)
+            appendLine("Saved item restored: ${if (restored > 0L) at(restored) else "not yet"}")
+            append("Session: ${if (session == null) "not created" else stateName(state)}, title: ${if (hasTitle) "yes" else "no"}")
+        }
+    }
+
+    private fun stateName(state: Int?): String = when (state) {
+        PlaybackState.STATE_PLAYING -> "playing"
+        PlaybackState.STATE_PAUSED -> "paused"
+        PlaybackState.STATE_BUFFERING -> "buffering"
+        PlaybackState.STATE_ERROR -> "error"
+        PlaybackState.STATE_NONE, null -> "no state"
+        else -> "state $state"
+    }
+
     /**
      * Google's CarMediaService only treats a session as a new media source (so the launcher rebuilds
      * the home-screen card's link) when it names a different switched-on browse service than the current
@@ -144,8 +263,14 @@ internal object NuvioCarMediaSession {
     fun relinkIfNeeded(context: Context) {
         if (relinkDone) return
         relinkDone = true
-        if (carLinked) return
-        if (!context.packageManager.hasSystemFeature(FEATURE_CAR_TEMPLATES_HOST_MEDIA)) return
+        if (carLinked) {
+            recordRelinkOutcome(context, "skipped|car already linked by ${carLinkedBy ?: "unknown"}") // AAOS C9
+            return
+        }
+        if (!context.packageManager.hasSystemFeature(FEATURE_CAR_TEMPLATES_HOST_MEDIA)) {
+            recordRelinkOutcome(context, "skipped|no car media feature") // AAOS C9
+            return
+        }
         val old = currentTwin(context)
         val new = otherTwin(old)
         setComponentState(context, new, PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
@@ -153,11 +278,15 @@ internal object NuvioCarMediaSession {
         get(context).setExtras(extras)
         lastNamedBrowseService = new.name
         setComponentState(context, old, PackageManager.COMPONENT_ENABLED_STATE_DISABLED)
+        recordRelinkOutcome(context, "ran|${clockMs()}") // AAOS C9
     }
 
     internal fun resetRelinkStateForTest() {
         carLinked = false
+        carLinkedBy = null
+        relinkOutcome = null
         relinkDone = false
+        clockMs = { System.currentTimeMillis() }
     }
 
     private fun isEnabled(context: Context, service: Class<*>): Boolean {
@@ -238,6 +367,7 @@ internal object NuvioCarMediaSession {
 
         publishIdlePausedState(mediaSession, saved.positionMs)
         mediaSession.isActive = true
+        prefs(context).edit().putLong(KEY_RESTORED_AT_MS, clockMs()).apply() // AAOS C9
     }
 
     /** Root folder so the car's media screen shows a "Continue watching" tab instead of an empty list. */

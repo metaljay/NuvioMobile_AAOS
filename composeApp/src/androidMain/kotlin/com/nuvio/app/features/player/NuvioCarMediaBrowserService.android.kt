@@ -15,7 +15,7 @@ open class NuvioCarMediaBrowserService : MediaBrowserService() {
     }
 
     override fun onGetRoot(clientPackageName: String, clientUid: Int, rootHints: Bundle?): BrowserRoot {
-        if (clientPackageName != packageName) NuvioCarMediaSession.markCarLinked()
+        NuvioCarMediaSession.onRootClient(this, clientPackageName) // AAOS C9: only the home screen and the car media app count as "car linked"
         val wantsRecent = rootHints?.getBoolean(BrowserRoot.EXTRA_RECENT) == true
         val extras = if (wantsRecent) Bundle().apply { putBoolean(BrowserRoot.EXTRA_RECENT, true) } else null
         return BrowserRoot(if (wantsRecent) RECENT_ROOT_ID else ROOT_ID, extras)

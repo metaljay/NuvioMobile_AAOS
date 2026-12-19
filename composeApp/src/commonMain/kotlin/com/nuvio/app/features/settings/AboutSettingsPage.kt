@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.build.AppVersionConfig
+import com.nuvio.app.getPlatform // AAOS C9
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.about_licenses_attributions_subtitle
 import nuvio.composeapp.generated.resources.about_supporters_contributors_subtitle
@@ -98,7 +99,26 @@ internal fun LazyListScope.aboutSettingsContent(
             }
         }
     }
+    carMediaCardStatusContent(isTablet) // AAOS C9
     settingsFooterContent(isTablet)
+}
+
+// AAOS C9: read-only status of the car's home-screen media card, shown on the car only so it can be
+// photographed. Sends nothing. English only on purpose (a fork diagnostic, not a parent string).
+private fun LazyListScope.carMediaCardStatusContent(isTablet: Boolean) {
+    val status = getPlatform().carMediaCardStatus ?: return
+    item {
+        SettingsSection(title = "Car media card", isTablet = isTablet) {
+            SettingsGroup(isTablet = isTablet) {
+                Text(
+                    text = status,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+    }
 }
 
 internal fun LazyListScope.settingsFooterContent(isTablet: Boolean) {

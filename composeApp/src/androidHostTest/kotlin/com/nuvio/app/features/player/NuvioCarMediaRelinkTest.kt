@@ -2,6 +2,9 @@ package com.nuvio.app.features.player
 
 import android.app.Application
 import android.content.ComponentName
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.pm.ResolveInfo
 import android.content.pm.PackageManager
 import org.junit.Before
 import org.junit.runner.RunWith
@@ -117,5 +120,61 @@ class NuvioCarMediaRelinkTest {
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, state(twinB))
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, state(twinA))
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, state(plain))
+    }
+
+    // AAOS C9: only the home-screen app and the car media app count as the car.
+    private fun homeScreenApp(packageName: String) {
+        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val info = ResolveInfo().apply { activityInfo = ActivityInfo().apply { this.packageName = packageName; name = "Home" } }
+        shadowOf(app.packageManager).addResolveInfoForIntent(home, info)
+    }
+
+    @Test
+    fun aBluetoothBindLeavesTheRelinkAbleToRun() {
+        carWithFeature()
+        homeScreenApp("com.volvocars.launcher")
+        NuvioCarMediaSession.selectBrowseService(app)
+
+        NuvioCarMediaSession.onRootClient(app, "com.android.bluetooth")
+        NuvioCarMediaSession.relinkIfNeeded(app)
+
+        assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, state(twinB))
+        assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, state(twinA))
+    }
+
+    @Test
+    fun aHomeScreenBindBlocksTheRelink() {
+        carWithFeature()
+        homeScreenApp("com.volvocars.launcher")
+        NuvioCarMediaSession.selectBrowseService(app)
+
+        NuvioCarMediaSession.onRootClient(app, "com.volvocars.launcher")
+        NuvioCarMediaSession.relinkIfNeeded(app)
+
+        assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, state(twinA))
+        assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, state(twinB))
+    }
+
+    @Test
+    fun aCarMediaAppBindBlocksTheRelink() {
+        carWithFeature()
+        homeScreenApp("com.volvocars.launcher")
+        NuvioCarMediaSession.selectBrowseService(app)
+
+        NuvioCarMediaSession.onRootClient(app, "com.android.car.media")
+        NuvioCarMediaSession.relinkIfNeeded(app)
+
+        assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, state(twinA))
+    }
+
+    @Test
+    fun theAppItselfNeverCountsAsTheCar() {
+        carWithFeature()
+        NuvioCarMediaSession.selectBrowseService(app)
+
+        NuvioCarMediaSession.onRootClient(app, app.packageName)
+        NuvioCarMediaSession.relinkIfNeeded(app)
+
+        assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, state(twinB))
     }
 }
