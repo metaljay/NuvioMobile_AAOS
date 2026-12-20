@@ -304,7 +304,7 @@ internal class AndroidPlayerNowPlayingController(
         }
         mediaSession.setPlaybackState(
             PlaybackState.Builder()
-                .setActions(actions)
+                .setActions(carStripActions(actions)) // AAOS C9
                 .setActiveQueueItemId(NuvioCarMediaSession.ACTIVE_QUEUE_ITEM_ID) // AAOS C9
                 .setState(
                     state,

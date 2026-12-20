@@ -34,6 +34,24 @@ internal fun decideCarPlay(isAutomotive: Boolean, appOnScreen: Boolean): CarPlay
 internal fun cardSubtitle(subtitle: String?, appName: String): String =
     subtitle?.trim()?.takeIf(String::isNotEmpty) ?: appName
 
+// AAOS C9: the car's bottom strip shows play/pause and one more listed button, and picks Stop when it is listed.
+// Stop is left off the list so the strip can offer something useful (the car's radio gets Next there); the car
+// still sends Stop when it switches apps, and the session still obeys it.
+internal fun carStripActions(actions: Long): Long = actions and PlaybackState.ACTION_STOP.inv()
+
+// AAOS C9: the buttons the session offers the car, for the status block.
+internal fun carButtonNames(actions: Long): String =
+    listOf(
+        PlaybackState.ACTION_PLAY_PAUSE to "play/pause",
+        PlaybackState.ACTION_REWIND to "rewind",
+        PlaybackState.ACTION_FAST_FORWARD to "fast forward",
+        PlaybackState.ACTION_SKIP_TO_PREVIOUS to "previous",
+        PlaybackState.ACTION_SKIP_TO_NEXT to "next",
+        PlaybackState.ACTION_STOP to "stop",
+    ).filter { (flag, _) -> actions and flag != 0L }
+        .joinToString(", ") { it.second }
+        .ifEmpty { "none" }
+
 // AAOS fork: one process-wide MediaSession shared by the in-app player and
 // NuvioCarMediaBrowserService. AAOS only treats apps with a MediaBrowserService as media
 // sources, and its media card reads the session token handed out by that service, so the
@@ -339,6 +357,7 @@ internal object NuvioCarMediaSession {
         appendLine("  subtitle: ${if (has(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)) "yes" else "no"}, album: ${if (has(MediaMetadata.METADATA_KEY_ALBUM)) "yes" else "no"}")
         appendLine("  picture: ${pictures.joinToString(" + ")}")
         appendLine("  state: ${if (session == null) "not created" else stateName(controller?.playbackState?.state)}, queue: ${if (controller?.queue.isNullOrEmpty()) "no" else "yes"}")
+        appendLine("  buttons: ${carButtonNames(controller?.playbackState?.actions ?: 0L)}")
         val commands = prefs(appContext).getString(KEY_COMMANDS, null).orEmpty().lines().filter(String::isNotBlank)
         appendLine("Last commands (${commands.size} of $MAX_COMMANDS):")
         if (commands.isEmpty()) appendLine("  none yet")

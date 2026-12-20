@@ -171,4 +171,23 @@ class NuvioCarMediaStatusTest {
         assertTrue("App last left the screen: not yet" in text, text)
         assertTrue("Last play from the car while off screen: none yet" in text, text)
     }
+
+    @Test
+    fun theCarIsNeverOfferedStop() {
+        val parentActions = android.media.session.PlaybackState.ACTION_PLAY or
+            android.media.session.PlaybackState.ACTION_PAUSE or
+            android.media.session.PlaybackState.ACTION_PLAY_PAUSE or
+            android.media.session.PlaybackState.ACTION_SEEK_TO or
+            android.media.session.PlaybackState.ACTION_FAST_FORWARD or
+            android.media.session.PlaybackState.ACTION_REWIND or
+            android.media.session.PlaybackState.ACTION_STOP
+
+        val sent = carStripActions(parentActions)
+
+        assertEquals(0L, sent and android.media.session.PlaybackState.ACTION_STOP)
+        assertEquals(parentActions and android.media.session.PlaybackState.ACTION_STOP.inv(), sent)
+        assertEquals("play/pause, rewind, fast forward", carButtonNames(sent))
+        assertEquals("stop", carButtonNames(android.media.session.PlaybackState.ACTION_STOP))
+        assertEquals("none", carButtonNames(0L))
+    }
 }
