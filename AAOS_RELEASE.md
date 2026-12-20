@@ -6,7 +6,7 @@
 
 | Item | Value |
 | --- | --- |
-| **Last uploaded to Play** | **158 (0.5.25)**, released to Internal testing by `aaos/release.sh` on 2026-12-19 (the script reported the release to Play); no video sound off screen on the car (no picture-in-picture; the card's play button shows "Open Nuvio" while the app is off screen), card text fixes and probes in Settings › About › Car media card (C8, C9); not yet tested on the car |
+| **Last uploaded to Play** | **159 (0.5.26)**, released to Internal testing by `aaos/release.sh` on 2026-12-20 (the script reported the release to Play); Stop left off the car's button list for the bottom strip, and the status block in Settings › About › Car media card lists the buttons (C9); not yet tested on the car |
 | App name for bundle files | `Nuvio` |
 | Release application ID | `com.JF_Nuvio` |
 | Version file | `iosApp/Configuration/Version.xcconfig` (`CURRENT_PROJECT_VERSION` is the Android version code, `MARKETING_VERSION` the version name; Android reads this file) |
